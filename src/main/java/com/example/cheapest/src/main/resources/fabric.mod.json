@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "cheapesthighlight",
+  "version": "${version}",
+  "name": "Cheapest Highlight",
+  "description": "Подсвечивает самый выгодный лот на аукционе и добавляет кнопки покупки и обновления.",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.example.cheapest.CheapestHighlight"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
