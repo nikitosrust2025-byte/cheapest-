@@ -140,4 +140,55 @@ public class CheapestHighlight implements ClientModInitializer {
         ctx.drawStackOverlay(mc.textRenderer, stack, x, y);
     }
 
-    // Один клик по самому
+    // Один клик по самому дешёвому лоту (как если бы ты нажал на него сам)
+    private static void buyCheapest(GenericContainerScreen gcs) {
+        GenericContainerScreenHandler handler = gcs.getScreenHandler();
+        findBest(handler);
+        if (bestIndex < 0) return;
+
+        clickSlot(gcs, bestIndex);
+    }
+
+    private static void clickSlot(GenericContainerScreen gcs, int index) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.interactionManager == null || mc.player == null) return;
+
+        mc.interactionManager.clickSlot(
+                gcs.getScreenHandler().syncId, index, 0, SlotActionType.PICKUP, mc.player);
+    }
+
+    private static double price(ItemStack stack) {
+        LoreComponent lore = stack.get(DataComponentTypes.LORE);
+        if (lore == null) return -1;
+
+        for (Text line : lore.lines()) {
+            Matcher m = PRICE_LINE.matcher(line.getString());
+            if (m.find()) {
+                double v = parse(m.group(2), m.group(3).toLowerCase());
+                if (v >= 0) return v;
+            }
+        }
+        return -1;
+    }
+
+    private static double parse(String num, String suffix) {
+        try {
+            num = num.replaceAll("[\\s_']", "").replaceAll("[.,]+$", "");
+
+            double mult = 1;
+            if (!suffix.isEmpty()) {
+                mult = (suffix.contains("м") || suffix.contains("m") || suffix.length() >= 2)
+                        ? 1_000_000 : 1_000;
+            }
+
+            if (mult > 1 && num.matches("\\d+[.,]\\d{1,2}")) {
+                num = num.replace(',', '.');
+            } else {
+                num = num.replaceAll("[.,]", "");
+            }
+            return Double.parseDouble(num) * mult;
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+}
