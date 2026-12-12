@@ -23,9 +23,11 @@ public class CheapestHighlight implements ClientModInitializer {
     // false = самый дешёвый лот по общей цене, true = самая низкая цена за 1 штуку
     static boolean perItem = false;
 
-    // Ищет строку вида "Цена: $9.000.000" / "Стоимость: 1.5к" / "Price: 1,234"
+    // Ищет строку вида "Цена: $1,499,999" / "Стоимость: 1.5к" / "Price: 1,234"
+    // UNICODE_CASE нужен, чтобы "Цена" с заглавной буквы находилась по слову "цена"
     static final Pattern PRICE_LINE = Pattern.compile(
-            "(?i)(цена|стоимость|price)[^0-9]*([0-9][0-9.,\\s_']*)\\s*([кkмm]{0,3})");
+            "(цена|стоимость|price)[^0-9]*([0-9][0-9.,\\s_']*)\\s*([кkмm]{0,3})",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     // Индекс самого дешёвого слота на текущей странице (-1 если нет)
     private static int bestIndex = -1;
@@ -46,7 +48,7 @@ public class CheapestHighlight implements ClientModInitializer {
 
             // Кнопка под меню аукциона
             ButtonWidget buy = ButtonWidget.builder(
-                            Text.literal("Купить самый дешёвый"),
+                            Text.literal("Купить дешёвый"),
                             b -> buyCheapest(gcs))
                     .dimensions(left, top + 114 + rows * 18 + 4, 118, 20)
                     .build();
@@ -79,7 +81,7 @@ public class CheapestHighlight implements ClientModInitializer {
     }
 
     private static Text modeText() {
-        return Text.literal(perItem ? "Режим: выгода за 1 шт." : "Режим: самая низкая цена лота");
+        return Text.literal(perItem ? "Режим: за 1 шт." : "Режим: за весь лот");
     }
 
     private static void findBest(GenericContainerScreenHandler handler) {
@@ -113,13 +115,13 @@ public class CheapestHighlight implements ClientModInitializer {
         int left = (gcs.width - 176) / 2;
         int top = (gcs.height - (114 + rows * 18)) / 2;
 
-        // Строка состояния под кнопками: видно, нашёл ли мод цены
+        // Строка состояния над окном аукциона: видно, нашёл ли мод цены
         MinecraftClient mc = MinecraftClient.getInstance();
         String label = bestIndex < 0
                 ? "Цены в описании не найдены"
                 : "Самый дешёвый: " + String.format(java.util.Locale.US, "%,.0f", bestValue).replace(',', ' ')
                         + (perItem ? " за 1 шт." : "");
-        ctx.drawTextWithShadow(mc.textRenderer, label, left, top + 114 + rows * 18 + 52,
+        ctx.drawTextWithShadow(mc.textRenderer, label, left, Math.max(2, top - 12),
                 bestIndex < 0 ? 0xFFFF5555 : 0xFF55FF55);
         if (bestIndex < 0) return;
 
@@ -127,8 +129,7 @@ public class CheapestHighlight implements ClientModInitializer {
         int x = left + best.x;
         int y = top + best.y;
 
-        // Тёмно-зелёный слот с яркой зелёной рамкой в 2 пикселя (углы слегка срезаны),
-        // предмет рисуем поверх
+        // Тёмно-зелёный слот с яркой зелёной рамкой в 2 пикселя, предмет рисуем поверх
         int green = 0xFF22FF22;
         ctx.fill(x, y, x + 16, y + 16, 0xFF1F3B1F);
         ctx.fill(x - 1, y - 2, x + 17, y, green);          // верх
